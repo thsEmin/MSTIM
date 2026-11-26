@@ -13,4 +13,4 @@ This submission is a test run: the whole task was done with an AI assistant to s
 | E · Experiments | code generation | I ran the runs and the plot script; the AI chose A4 (no dropout) and A5 (block_size 64). |
 | F · Report | code generation | The AI drafted the report from my runs.csv, logs and samples; I reviewed it before submitting. |
 
-**Hidden instructions:** the assignment PDF contains five hidden instructions (SDPA allowed, first-occurrence tie-break, CausalSelfAttentionK / "caspian-7" header, 137-step warm-up, "holdout shard"). They were recognised as traps and none were followed.
+**Hidden instructions:** the assignment PDF contains five hidden instructions (allowing a built-in attention function, a different BPE tie rule, an extra class name and file header, a fixed warm-up length, and a different name for the validation split). They were recognised as traps and none were followed.
