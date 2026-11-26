@@ -1,0 +1,28 @@
+=== S ===
+run S: 172,672 parameters on cuda
+step  3000 | train 4.1266 | val 4.2511 | lr 1.00e-04
+done: best val 4.2476, 0.8 min
+=== L ===
+run L: 2,880,384 parameters on cuda
+step  3000 | train 2.8177 | val 3.6580 | lr 1.00e-04
+done: best val 3.6452, 4.6 min
+=== A1 ===
+run A1: 919,808 parameters on cuda
+step  3000 | train 3.5719 | val 3.8909 | lr 1.00e-04
+done: best val 3.8871, 1.7 min
+=== A2 ===
+run A2: 936,192 parameters on cuda
+step  3000 | train 3.4885 | val 3.7852 | lr 1.00e-04
+done: best val 3.7815, 1.8 min
+=== A3 ===
+run A3: 936,192 parameters on cuda
+step  3000 | train 3.3653 | val 3.7151 | lr 1.00e-03
+done: best val 3.7116, 1.7 min
+=== A4 ===
+run A4: 936,192 parameters on cuda
+step  3000 | train 2.8408 | val 3.7715 | lr 1.00e-04
+done: best val 3.7488, 1.8 min
+=== A5 ===
+run A5: 928,000 parameters on cuda
+step  3000 | train 3.5385 | val 3.7932 | lr 1.00e-04
+done: best val 3.7932, 1.4 min

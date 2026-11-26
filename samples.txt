@@ -1,0 +1,33 @@
+=== sample 1 | seed=0 | temperature=0.8 | ckpt=checkpoints/L.pt ===
+ROMEO: to be phys' swife of flight,
+Because to me as I see as a joy
+Hath poss'd with a Richard through the birth,
+Unto my life's other tempty her malice
+And blemish'd in him.
+
+QUEEN:
+The frown hath destrid, he down'd his friends,
+Shall say it prides of his rages ongue
+To bear the envious made of banishment
+
+=== sample 2 | seed=1 | temperature=0.8 | ckpt=checkpoints/L.pt ===
+ROMEO: speak Cousdlis,
+Like to your grace of majesty.
+
+FLORIZEL:
+Even withdeed, I have ready; good my lord,
+Nor unquite the breeding that said was
+As seek'd it of thee. But this is the new match,
+And that of that Angelo, that she should speak a
+Prove a party. I'll make a maid. Would well I
+Sh
+
+=== sample 3 | seed=2 | temperature=0.8 | ckpt=checkpoints/L.pt ===
+ROMEO: they are their store,
+To ugland his youth ears. How we fear no other,
+What is news together, both your stamps
+It is lady like; breaks, and all those arms were
+we to be held of him, nor do you love.
+As you mumbly as to chide your voices,
+Even as his mindness shall not be inclondite
+Of this much mind to take C
