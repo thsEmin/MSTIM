@@ -4,3 +4,8 @@ checkpoints/
 __pycache__/
 *.pyc
 dist/
+
+# kept on this computer, not on GitHub
+*.docx
+report.pdf
+web/background.jpg
