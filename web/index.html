@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tiny Bard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #f3e9d2;
+    --ink-dim: #b9ab8f;
+    --gold: #e0a44a;
+    --gold-soft: rgba(224, 164, 74, .18);
+    --panel: rgba(14, 11, 8, .78);
+    --panel-edge: rgba(224, 164, 74, .25);
+    --parchment: #efe2c4;
+    --parchment-ink: #3a2a17;
+    --user: #c9822f;
+    --serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+    --sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: var(--sans);
+    color: var(--ink);
+    background-color: #0d0a07;
+    /* Shakespeare sits on the right of the picture, so anchor it there; the dark desk side goes under the chat */
+    background-image:
+      linear-gradient(90deg, rgba(8,6,4,.55) 0%, rgba(8,6,4,.25) 45%, rgba(8,6,4,0) 65%),
+      url("/background.jpg");
+    background-size: cover;
+    background-position: right center;
+    background-attachment: fixed;
+    overflow: hidden;
+  }
+
+  /* The chat lives on the LEFT, over the dark desk/quill area, leaving the portrait visible */
+  .app {
+    position: fixed;
+    top: 24px; bottom: 24px; left: 32px;
+    width: min(620px, 48vw);
+    display: flex; flex-direction: column;
+    background: var(--panel);
+    border: 1px solid var(--panel-edge);
+    border-radius: 22px;
+    backdrop-filter: blur(10px) saturate(120%);
+    -webkit-backdrop-filter: blur(10px) saturate(120%);
+    box-shadow: 0 20px 60px rgba(0,0,0,.55);
+    overflow: hidden;
+  }
+
+  header {
+    padding: 16px 20px 12px;
+    border-bottom: 1px solid rgba(224,164,74,.15);
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; margin-right: auto; }
+  .brand h1 { font-family: var(--serif); font-size: 28px; font-weight: 700; margin: 0; letter-spacing: .3px; color: var(--parchment); }
+  .brand small { display: block; font-size: 11.5px; color: var(--ink-dim); margin-top: -2px; }
+
+  select, input[type=text], textarea {
+    font-family: var(--sans); font-size: 14px; color: var(--ink);
+    background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14);
+    border-radius: 10px; padding: 8px 10px; outline: none;
+  }
+  select:focus, input[type=text]:focus, textarea:focus { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-soft); }
+  select option { background: #1b150f; }
+
+  .icon-btn {
+    background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); color: var(--ink);
+    border-radius: 10px; padding: 8px 11px; cursor: pointer; font-size: 14px;
+  }
+  .icon-btn:hover, .icon-btn[aria-pressed=true] { border-color: var(--gold); background: var(--gold-soft); }
+
+  /* mode switch */
+  .modes { display: flex; gap: 4px; padding: 4px; margin: 12px 20px 0; background: rgba(255,255,255,.05); border-radius: 12px; }
+  .modes button {
+    flex: 1; border: 0; background: transparent; color: var(--ink-dim); padding: 9px; border-radius: 9px;
+    font: 600 14px var(--sans); cursor: pointer;
+  }
+  .modes button.active { background: var(--gold); color: #24170a; }
+
+  /* settings drawer */
+  .settings { display: none; padding: 14px 20px 4px; border-bottom: 1px solid rgba(224,164,74,.15); gap: 14px 22px; grid-template-columns: 1fr 1fr; }
+  .settings.open { display: grid; }
+  .slider label { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--ink-dim); margin-bottom: 4px; }
+  .slider label b { color: var(--ink); font-weight: 600; }
+  .slider input { width: 100%; accent-color: var(--gold); }
+  .slider .hint { font-size: 11px; color: #8d8068; margin-top: 2px; }
+
+  .cast { display: flex; gap: 10px; align-items: center; padding: 12px 20px 0; font-size: 13px; color: var(--ink-dim); flex-wrap: wrap; }
+  .cast select { min-width: 130px; font-weight: 600; cursor: pointer; }
+
+  /* chat area */
+  .stage { flex: 1; overflow-y: auto; padding: 18px 20px; scroll-behavior: smooth; }
+  .stage::-webkit-scrollbar { width: 8px; }
+  .stage::-webkit-scrollbar-thumb { background: rgba(224,164,74,.25); border-radius: 8px; }
+
+  .msg { display: flex; flex-direction: column; margin-bottom: 16px; max-width: 86%; }
+  .msg .who { font: 600 11px var(--sans); letter-spacing: 1.2px; color: var(--gold); margin: 0 6px 4px; }
+  .msg .bubble { padding: 11px 15px; border-radius: 16px; white-space: pre-wrap; line-height: 1.45; word-wrap: break-word; }
+  .msg.user { margin-left: auto; align-items: flex-end; }
+  .msg.user .bubble { background: var(--user); color: #1d1206; border-bottom-right-radius: 5px; font-size: 15px; }
+  .msg.bot .bubble {
+    background: var(--parchment); color: var(--parchment-ink); border-bottom-left-radius: 5px;
+    font-family: var(--serif); font-size: 19px; font-weight: 500;
+    box-shadow: inset 0 0 22px rgba(120, 80, 30, .25);
+  }
+  .cursor::after { content: "▍"; color: #9a6a2a; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  .empty { text-align: center; color: var(--ink-dim); margin-top: 8vh; padding: 0 10px; }
+  .empty .big { font-family: var(--serif); font-size: 30px; color: var(--parchment); margin-bottom: 6px; }
+  .empty p { margin: 6px 0; font-size: 14px; line-height: 1.5; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 16px; }
+  .chip { border: 1px solid var(--panel-edge); background: rgba(255,255,255,.04); color: var(--ink); border-radius: 999px; padding: 7px 13px; font-size: 13px; cursor: pointer; }
+  .chip:hover { background: var(--gold-soft); }
+
+  /* free-write "book page" */
+  .page {
+    background: var(--parchment); color: var(--parchment-ink); border-radius: 14px; padding: 22px 24px; min-height: 100%;
+    font-family: var(--serif); font-size: 20px; line-height: 1.5; white-space: pre-wrap; word-wrap: break-word;
+    box-shadow: inset 0 0 40px rgba(120, 80, 30, .3);
+  }
+  .page .mine { color: #8a4d0f; font-weight: 700; }
+  .page .placeholder { color: #8d7a5c; font-style: italic; }
+
+  /* composer */
+  .composer { display: flex; gap: 10px; padding: 14px 20px 18px; border-top: 1px solid rgba(224,164,74,.15); align-items: flex-end; }
+  .composer textarea { flex: 1; resize: none; min-height: 46px; max-height: 160px; font-size: 15px; line-height: 1.4; padding: 12px 14px; border-radius: 14px; }
+  .send {
+    border: 0; border-radius: 14px; height: 46px; padding: 0 20px; cursor: pointer;
+    background: var(--gold); color: #24170a; font: 700 14px var(--sans);
+  }
+  .send:hover { filter: brightness(1.08); }
+  .send.stop { background: #b4442f; color: #fff; }
+  .send:disabled { opacity: .5; cursor: not-allowed; }
+  /* the row under the text box: hint on the left, model picker on the right */
+  .composer-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 20px 12px; margin-top: -8px; }
+  .footer-note { font-size: 11px; color: #8d8068; }
+  .model-pick { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #8d8068; white-space: nowrap; cursor: pointer; }
+  .model-pick select {
+    background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 3px 4px;
+    font-size: 12.5px; font-weight: 600; color: var(--ink); cursor: pointer;
+  }
+  .model-pick select:hover { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.14); }
+
+  .banner { margin: 12px 20px 0; padding: 10px 14px; border-radius: 12px; background: rgba(180,68,47,.18); border: 1px solid rgba(180,68,47,.5); font-size: 13px; line-height: 1.45; display: none; }
+  .banner code { background: rgba(0,0,0,.3); padding: 1px 6px; border-radius: 6px; }
+
+  /* small screens: chat takes the whole width, picture darkened behind it */
+  @media (max-width: 900px) {
+    body { background-image: linear-gradient(rgba(8,6,4,.6), rgba(8,6,4,.6)), url("/background.jpg"); background-position: 70% center; }
+    .app { left: 12px; right: 12px; top: 12px; bottom: 12px; width: auto; }
+    .settings { grid-template-columns: 1fr; }
+    .footer-note { display: none; }  /* no keyboard on phones: keep just the picker */
+    .composer-bar { justify-content: flex-end; }
+  }
+</style>
+</head>
+<body>
+<main class="app">
+  <header>
+    <div class="brand">
+      <div>
+        <h1>Tiny Bard</h1>
+        <small>A GPT built from scratch, trained on Tiny Shakespeare</small>
+      </div>
+    </div>
+    <button class="icon-btn" id="settingsBtn" aria-pressed="false" title="Sampling settings">Settings</button>
+    <button class="icon-btn" id="clearBtn" title="Start over">Clear</button>
+  </header>
+
+  <div class="banner" id="banner"></div>
+
+  <section class="settings" id="settings">
+    <div class="slider">
+      <label>Temperature <b id="tempV"></b></label>
+      <input type="range" id="temp" min="0" max="1.5" step="0.05" value="0.8">
+      <div class="hint">0 = always the top guess · higher = wilder</div>
+    </div>
+    <div class="slider">
+      <label>Top-k <b id="topkV"></b></label>
+      <input type="range" id="topk" min="0" max="200" step="5" value="0">
+      <div class="hint">only the k best tokens · 0 = off</div>
+    </div>
+    <div class="slider">
+      <label>Top-p <b id="toppV"></b></label>
+      <input type="range" id="topp" min="0.5" max="1" step="0.01" value="1">
+      <div class="hint">smallest set reaching p · 1 = off</div>
+    </div>
+    <div class="slider">
+      <label>Max new tokens <b id="lenV"></b></label>
+      <input type="range" id="len" min="10" max="400" step="10" value="100">
+      <div class="hint">how long the model may write</div>
+    </div>
+  </section>
+
+  <nav class="modes" role="tablist">
+    <button id="modeChat" class="active" role="tab">Chat</button>
+    <button id="modeWrite" role="tab">Free write</button>
+  </nav>
+
+  <div class="cast" id="cast">
+    You are <select id="userName" title="Pick your character"></select>
+    talking to <select id="botName" title="Pick who answers"></select>
+  </div>
+
+  <section class="stage" id="stage"></section>
+
+  <form class="composer" id="composer">
+    <textarea id="input" rows="1" placeholder="Speak, and the bard shall answer…"></textarea>
+    <button class="send" id="send" type="submit">Send</button>
+  </form>
+  <div class="composer-bar">
+    <span class="footer-note" id="note">Enter to send · Shift+Enter for a new line</span>
+    <label class="model-pick" for="model">
+      <span>Choose the model</span>
+      <select id="model" title="Which trained model is talking"></select>
+    </label>
+  </div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const state = { mode: "chat", history: [], page: "", busy: false, controller: null };
+
+// ---------- settings ----------
+const sliders = [["temp", "tempV", (v) => (+v).toFixed(2)], ["topk", "topkV", (v) => (+v ? v : "off")],
+                 ["topp", "toppV", (v) => (+v >= 1 ? "off" : (+v).toFixed(2))], ["len", "lenV", (v) => v]];
+sliders.forEach(([id, out, fmt]) => {
+  const show = () => ($(out).textContent = fmt($(id).value));
+  $(id).addEventListener("input", show); show();
+});
+$("settingsBtn").onclick = () => {
+  const open = $("settings").classList.toggle("open");
+  $("settingsBtn").setAttribute("aria-pressed", open);
+};
+
+// ---------- models ----------
+async function loadModels() {
+  try {
+    const models = await (await fetch("/api/models")).json();
+    $("model").innerHTML = "";
+    if (!models.length) {
+      $("banner").innerHTML = "No trained model found yet. Train one first, e.g. <code>python train.py --config configs/M.json</code>, then refresh this page.";
+      $("banner").style.display = "block";
+      $("send").disabled = true;
+      return;
+    }
+    const order = ["L", "M", "S"];
+    models.sort((a, b) => (order.indexOf(a.run_id) + 1 || 9) - (order.indexOf(b.run_id) + 1 || 9));
+    for (const m of models) {
+      const o = document.createElement("option");
+      o.value = m.run_id;
+      o.textContent = m.val_loss ? `${m.run_id} · val ${m.val_loss}` : m.run_id;
+      $("model").appendChild(o);
+    }
+  } catch (e) {
+    $("banner").textContent = "Can't reach the server. Is python web/server.py running?";
+    $("banner").style.display = "block";
+  }
+}
+
+// ---------- rendering ----------
+// Characters to pick from: the most frequent speakers in the training text (input.txt).
+const CHARACTERS = ["ROMEO", "JULIET", "GLOUCESTER", "DUKE VINCENTIO", "MENENIUS", "PETRUCHIO",
+  "CORIOLANUS", "KING RICHARD III", "ISABELLA", "LEONTES", "SICINIUS", "LUCIO", "KING EDWARD IV",
+  "QUEEN ELIZABETH", "WARWICK", "KING RICHARD II", "BRUTUS", "TRANIO", "HENRY BOLINGBROKE",
+  "BUCKINGHAM", "QUEEN MARGARET", "ANGELO", "KATHARINA", "ESCALUS", "CAMILLO"];
+for (const [id, def] of [["userName", "ROMEO"], ["botName", "JULIET"]]) {
+  for (const c of CHARACTERS) $(id).add(new Option(c, c, false, c === def));
+}
+const name = (id) => $(id).value || (id === "userName" ? "ROMEO" : "JULIET");
+
+function render() {
+  const stage = $("stage");
+  stage.innerHTML = "";
+  if (state.mode === "chat") {
+    if (!state.history.length) {
+      stage.innerHTML = `<div class="empty"><div class="big">“Speak, I'll listen.”</div>
+        <p>You play one character, the model plays the other.<br>It has only read Shakespeare, so expect poetry, not facts.</p>
+        <div class="chips">${["Wilt thou be mine?", "What news from Verona?", "Why dost thou weep?", "Good morrow, sweet lady!"]
+          .map((t) => `<button class="chip">${t}</button>`).join("")}</div></div>`;
+      stage.querySelectorAll(".chip").forEach((c) => (c.onclick = () => { $("input").value = c.textContent; send(); }));
+      return;
+    }
+    for (const m of state.history) {
+      const div = document.createElement("div");
+      div.className = "msg " + m.role;
+      div.innerHTML = `<div class="who"></div><div class="bubble"></div>`;
+      div.querySelector(".who").textContent = m.name;
+      const b = div.querySelector(".bubble");
+      b.textContent = m.text;
+      if (m.streaming) b.classList.add("cursor");
+      stage.appendChild(div);
+    }
+  } else {
+    const page = document.createElement("div");
+    page.className = "page";
+    if (!state.page) {
+      page.innerHTML = `<span class="placeholder">Write the beginning of a scene below, for example\n\nKING RICHARD III:\nNow is the</span>`;
+    } else {
+      const mine = document.createElement("span");
+      mine.className = "mine"; mine.textContent = state.pagePrompt || "";
+      const gen = document.createElement("span");
+      gen.textContent = state.page.slice((state.pagePrompt || "").length);
+      if (state.busy) gen.classList.add("cursor");
+      page.append(mine, gen);
+    }
+    stage.appendChild(page);
+  }
+  stage.scrollTop = stage.scrollHeight;
+}
+
+function setMode(mode) {
+  if (state.busy) return;
+  state.mode = mode;
+  $("modeChat").classList.toggle("active", mode === "chat");
+  $("modeWrite").classList.toggle("active", mode === "write");
+  $("cast").style.display = mode === "chat" ? "flex" : "none";
+  $("input").placeholder = mode === "chat" ? "Speak, and the bard shall answer…" : "Begin a scene, e.g.  ROMEO: But soft, what light…";
+  $("note").textContent = mode === "chat" ? "Enter to send · Shift+Enter for a new line"
+                                          : "Enter to let the model continue · Shift+Enter for a new line";
+  render();
+}
+$("modeChat").onclick = () => setMode("chat");
+$("modeWrite").onclick = () => setMode("write");
+$("clearBtn").onclick = () => { if (state.busy) return; state.history = []; state.page = ""; state.pagePrompt = ""; render(); };
+
+// ---------- talking to the server ----------
+async function stream(prompt, stopAtBlankLine, onPiece) {
+  state.controller = new AbortController();
+  const body = {
+    run_id: $("model").value, prompt, stop_at_blank_line: stopAtBlankLine,
+    temperature: +$("temp").value, top_k: +$("topk").value || null,
+    top_p: +$("topp").value < 1 ? +$("topp").value : null, max_new_tokens: +$("len").value,
+  };
+  const res = await fetch("/api/generate", { method: "POST", body: JSON.stringify(body), signal: state.controller.signal });
+  if (!res.ok) throw new Error((await res.text()) || res.statusText);
+  const reader = res.body.getReader();
+  const dec = new TextDecoder();
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    onPiece(dec.decode(value, { stream: true }));
+  }
+}
+
+function setBusy(b) {
+  state.busy = b;
+  $("send").textContent = b ? "Stop" : "Send";
+  $("send").classList.toggle("stop", b);
+}
+
+async function send() {
+  if (state.busy) { state.controller?.abort(); return; }
+  const text = $("input").value.trim();
+  if (!$("model").value) return;
+
+  if (state.mode === "chat") {
+    if (!text) return;
+    const you = name("userName"), bot = name("botName");
+    state.history.push({ role: "user", name: you, text });
+    // Build a play script: every line is "NAME:\ntext\n\n", then the bot's name to make it speak
+    const script = state.history.map((m) => `${m.name}:\n${m.text}\n\n`).join("") + `${bot}:\n`;
+    const reply = { role: "bot", name: bot, text: "", streaming: true };
+    state.history.push(reply);
+    $("input").value = ""; autosize();
+    setBusy(true); render();
+    try {
+      await stream(script, true, (piece) => { reply.text += piece; render(); });
+    } catch (e) {
+      if (e.name !== "AbortError") reply.text += `\n[error: ${e.message}]`;
+    }
+    reply.text = reply.text.trim() || "…";
+    reply.streaming = false;
+  } else {
+    if (text) { state.page = (state.page ? state.page : "") + text; state.pagePrompt = state.page; }
+    if (!state.page) return;
+    state.pagePrompt = state.page;
+    $("input").value = ""; autosize();
+    setBusy(true); render();
+    try {
+      await stream(state.page, false, (piece) => { state.page += piece; render(); });
+    } catch (e) {
+      if (e.name !== "AbortError") state.page += `\n[error: ${e.message}]`;
+    }
+  }
+  setBusy(false); render();
+}
+
+$("composer").onsubmit = (e) => { e.preventDefault(); send(); };
+$("input").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
+});
+function autosize() { const t = $("input"); t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 160) + "px"; }
+$("input").addEventListener("input", autosize);
+
+loadModels();
+render();
+</script>
+</body>
+</html>
