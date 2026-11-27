@@ -1,0 +1,4 @@
+1) causality: max change of logits before position t = 0.000000  -> OK
+2) after 1000 steps: train_loss = 4.2390, val_loss (same teacher-forced setup) = 4.3829
+3) greedy cached == uncached: True
+   greedy sample (cached): 'ROMEO: I would not the traways the slady.\nHow, who doth have not the sladly traws the slady'
