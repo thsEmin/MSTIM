@@ -1,0 +1,4 @@
+1) causality: max change of logits before position t = 0.025396  -> FAIL (the model looks at the future)
+2) after 1000 steps: train_loss = 0.0823, val_loss (same teacher-forced setup) = 0.1109
+3) greedy cached == uncached: True
+   greedy sample (cached): 'ROMEO:::::EO::::::::::::::::::::::::::::::::::'

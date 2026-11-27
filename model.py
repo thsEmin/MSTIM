@@ -48,7 +48,7 @@ class CausalSelfAttention(nn.Module):
 
         att = (q @ k.transpose(-2, -1)) / math.sqrt(hd)  # [B, H, T, T_past+T]
         mask = self.mask[:, :, T_past:T_past + T, :T_past + T]
-        att = att.masked_fill(mask == 0, float("-inf"))
+        # att = att.masked_fill(mask == 0, float("-inf"))  # EXPERIMENT: mask switched off
         att = F.softmax(att, dim=-1)
         att = self.attn_drop(att)
         y = att @ v  # [B, H, T, hd]
